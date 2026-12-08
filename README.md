@@ -26,8 +26,9 @@ PulseCart is a self-contained full-stack Data, ML, and AI portfolio platform tha
 
 1. Copy `.env.example` to `.env` and adjust local values if needed.
 2. Create a virtualenv (`.venv`) and run `pip install -r requirements.txt`.
-3. Run `docker compose up -d` (a fresh volume loads `db/schema.sql` through `docker-entrypoint-initdb.d`).
-4. Run `pytest -v`.
+3. Run `docker compose up -d` (a fresh volume loads `db/schema.sql` and `db/views.sql` through `docker-entrypoint-initdb.d` as `01_schema.sql` and `02_views.sql`).
+4. Seed synthetic data with `python db/seed.py`. Running it again without `--reset` skips when customers already exist. `python db/seed.py --reset` truncates the warehouse tables and reseeds.
+5. Run `pytest -v`.
 
 ## Safety notes
 
