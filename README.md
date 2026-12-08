@@ -24,11 +24,10 @@ PulseCart is a self-contained full-stack Data, ML, and AI portfolio platform tha
 
 ## Getting started
 
-1. Copy `.env.example` to `.env` and adjust local values as needed.
-2. Bring up PostgreSQL and load the project schema from `db/`.
-3. Run the FastAPI backend and Streamlit reporting surface.
-4. Train or load the churn model from `ml/`, then explore SHAP explanations.
-5. Use the guardrailed AI analyst against approved warehouse views only.
+1. Copy `.env.example` to `.env` and adjust local values if needed.
+2. Create a virtualenv (`.venv`) and run `pip install -r requirements.txt`.
+3. Run `docker compose up -d` (a fresh volume loads `db/schema.sql` through `docker-entrypoint-initdb.d`).
+4. Run `pytest -v`.
 
 ## Safety notes
 
