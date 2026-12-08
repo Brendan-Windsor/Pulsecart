@@ -193,10 +193,17 @@ grid AS (
         c.cohort_month,
         c.cohort_size,
         gs.months_since_signup::INTEGER AS months_since_signup,
+        -- Month bounds are dates converted to UTC. Adding an interval to
+        -- activity_start would follow the session TimeZone.
         (
-            (c.cohort_month + make_interval(months => gs.months_since_signup))::TIMESTAMP
-            AT TIME ZONE 'UTC'
-        ) AS activity_start
+            (c.cohort_month + make_interval(months => gs.months_since_signup))::DATE
+        )::TIMESTAMP AT TIME ZONE 'UTC' AS activity_start,
+        (
+            (
+                (c.cohort_month + make_interval(months => gs.months_since_signup))::DATE
+                + INTERVAL '1 month'
+            )::TIMESTAMP AT TIME ZONE 'UTC'
+        ) AS activity_end
     FROM cohorts c
     CROSS JOIN bounds b
     JOIN LATERAL GENERATE_SERIES(
@@ -247,14 +254,14 @@ retained AS (
                           WHERE o.customer_id = cc.customer_id
                             AND o.status IN ('paid', 'shipped', 'delivered')
                             AND o.order_date >= g.activity_start
-                            AND o.order_date < g.activity_start + INTERVAL '1 month'
+                            AND o.order_date < g.activity_end
                       )
                       OR EXISTS (
                           SELECT 1
                           FROM subscriptions s
                           WHERE s.customer_id = cc.customer_id
                             AND s.status <> 'paused'
-                            AND s.started_at < g.activity_start + INTERVAL '1 month'
+                            AND s.started_at < g.activity_end
                             AND (s.canceled_at IS NULL OR s.canceled_at >= g.activity_start)
                       )
                   )

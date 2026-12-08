@@ -612,3 +612,46 @@ def test_seeded_views_cover_the_reporting_window(conn):
     assert rfm[0] == seeded["customers"]
     assert rfm[1] == 0
     assert rfm[2] >= 3
+
+
+def test_analytical_views_do_not_depend_on_session_timezone(conn):
+    seeded = seed_mod.seed_database(conn, seed=42, customers=2500, reset=True, commit=False)
+    assert seeded["customers"] == 2500
+
+    for statement in _split_sql(VIEWS_PATH.read_text(encoding="utf-8")):
+        conn.execute(statement)
+    conn.execute("ANALYZE")
+
+    # Copy each view under both session time zones, then EXCEPT the copies.
+    # timestamptz equality is by instant, so a session TimeZone label cannot
+    # hide a real row difference.
+    conn.execute("SET TIME ZONE 'UTC'")
+    for view in VIEW_COLUMNS:
+        conn.execute(f"CREATE TEMP TABLE snap_utc_{view} AS SELECT * FROM {view}")
+
+    conn.execute("SET TIME ZONE 'America/Chicago'")
+    for view in VIEW_COLUMNS:
+        conn.execute(f"CREATE TEMP TABLE snap_chi_{view} AS SELECT * FROM {view}")
+        utc_rows, chicago_rows, differing_rows = conn.execute(
+            f"""
+            SELECT
+                (SELECT COUNT(*) FROM snap_utc_{view}),
+                (SELECT COUNT(*) FROM snap_chi_{view}),
+                (
+                    SELECT COUNT(*) FROM (
+                        SELECT * FROM snap_utc_{view}
+                        EXCEPT
+                        SELECT * FROM snap_chi_{view}
+                    ) utc_only
+                ) + (
+                    SELECT COUNT(*) FROM (
+                        SELECT * FROM snap_chi_{view}
+                        EXCEPT
+                        SELECT * FROM snap_utc_{view}
+                    ) chicago_only
+                )
+            """
+        ).fetchone()
+        assert utc_rows > 0
+        assert utc_rows == chicago_rows
+        assert differing_rows == 0
