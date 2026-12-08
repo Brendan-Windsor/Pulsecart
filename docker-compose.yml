@@ -11,6 +11,7 @@ services:
     volumes:
       - pulsecart_pgdata:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/views.sql:/docker-entrypoint-initdb.d/02_views.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pulsecart} -d ${POSTGRES_DB:-pulsecart}"]
       interval: 5s
